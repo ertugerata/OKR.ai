@@ -1,10 +1,13 @@
 import { useState } from 'react';
+import { MessageSquarePlus } from 'lucide-react';
 import { OkrCanvas } from './components/OkrCanvas';
 import { NewObjectiveModal } from './components/NewObjectiveModal';
+import { AiKeyChatDrawer } from './components/AiKeyChatDrawer';
 
 export function App() {
   const [period, setPeriod] = useState('2026-Q1');
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isChatOpen, setIsChatOpen] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
 
   return (
@@ -28,6 +31,17 @@ export function App() {
         </div>
         <div className="flex items-center gap-2">
           <button
+            onClick={() => setIsChatOpen((open) => !open)}
+            className={`px-3.5 py-1.5 text-sm rounded-lg font-medium flex items-center gap-1.5 border transition ${
+              isChatOpen
+                ? 'bg-indigo-600 border-indigo-500 text-white'
+                : 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-100'
+            }`}
+          >
+            <MessageSquarePlus className="w-4 h-4 text-sky-400" />
+            <span>AI & Web Key Chat</span>
+          </button>
+          <button
             onClick={() => setIsModalOpen(true)}
             className="px-3.5 py-1.5 text-sm bg-sky-600 hover:bg-sky-500 rounded-lg font-medium transition"
           >
@@ -44,6 +58,13 @@ export function App() {
         isOpen={isModalOpen}
         period={period}
         onClose={() => setIsModalOpen(false)}
+        onCreated={() => setRefreshKey((k) => k + 1)}
+      />
+
+      <AiKeyChatDrawer
+        isOpen={isChatOpen}
+        period={period}
+        onClose={() => setIsChatOpen(false)}
         onCreated={() => setRefreshKey((k) => k + 1)}
       />
     </div>

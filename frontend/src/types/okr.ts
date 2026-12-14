@@ -49,3 +49,37 @@ export interface ConflictWarning {
   reason: string;
   mitigation_suggestion?: string;
 }
+
+export interface ChatAttachment {
+  id: string;
+  name: string;
+  mimeType: string;
+  size: number;
+  dataBase64?: string;
+  textContent?: string;
+}
+
+export interface WebGroundingSource {
+  title: string;
+  uri: string;
+}
+
+export interface AiKeyChatResponse {
+  reply: string;
+  sources: WebGroundingSource[];
+  proposedObjectiveId?: string;
+  proposedObjectiveTitle?: string;
+  proposedKeyResults: SuggestedKeyResult[];
+}
+
+export interface AiKeyChatMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  text: string;
+  attachmentNames?: string[];
+  sources?: WebGroundingSource[];
+  proposedObjectiveId?: string;
+  proposedObjectiveTitle?: string;
+  proposedKeyResults?: SuggestedKeyResult[];
+  addedToCanvas?: boolean;
+}

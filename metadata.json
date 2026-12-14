@@ -1,5 +1,8 @@
 {
   "name": "OKR.ai",
   "description": "Stratejik Karar ve Darboğaz Simülatörü",
-  "requestFramePermissions": []
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }

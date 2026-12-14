@@ -173,3 +173,92 @@ export async function createObjectiveWithKrs(
     }
   }
 }
+
+export async function fetchObjectivesByPeriod(
+  period: string
+): Promise<OkrNodeRecord[]> {
+  return pb.collection('okr_nodes').getFullList<OkrNodeRecord>({
+    filter: `node_type = "OBJECTIVE" && period = "${period}"`,
+    sort: '-created',
+  });
+}
+
+export async function addKeyResultsToObjective(
+  objectiveId: string,
+  period: string,
+  keyResults: SuggestedKeyResult[]
+): Promise<void> {
+  const userId = pb.authStore.record?.id || '';
+  const parentObj = await pb
+    .collection('okr_nodes')
+    .getOne<OkrNodeRecord>(objectiveId);
+  const existingSiblings = await pb
+    .collection('okr_nodes')
+    .getFullList<OkrNodeRecord>({
+      filter: `parent_id = "${objectiveId}"`,
+    });
+
+  const baseY = (parentObj.pos_y || 60) + 180;
+  const startIndex = existingSiblings.length;
+
+  for (let i = 0; i < keyResults.length; i++) {
+    const kr = keyResults[i];
+    const krRecord = await pb.collection('okr_nodes').create<OkrNodeRecord>({
+      title: kr.title,
+      node_type: 'KEY_RESULT',
+      parent_id: objectiveId,
+      path: `/${objectiveId}/`,
+      period,
+      start_value: kr.start_value,
+      target_value: kr.target_value,
+      current_value: kr.start_value,
+      unit: kr.unit,
+      weight: kr.weight || 1.0,
+      progress: 0,
+      confidence_score: 7,
+      status: 'ON_TRACK',
+      pos_x: 100 + (startIndex + i) * 280,
+      pos_y: baseY,
+      owner: userId,
+    });
+
+    await pb.collection('okr_edges').create({
+      source_node: objectiveId,
+      target_node: krRecord.id,
+      edge_type: 'HIERARCHY',
+    });
+  }
+}
+
+export interface SendAiKeyChatParams {
+  messages: Array<{ role: 'user' | 'assistant'; text: string }>;
+  period: string;
+  useWebSearch: boolean;
+  attachments: Array<{
+    name: string;
+    mimeType: string;
+    dataBase64?: string;
+    textContent?: string;
+  }>;
+}
+
+export async function sendAiKeyChat(
+  params: SendAiKeyChatParams
+): Promise<import('../types/okr').AiKeyChatResponse> {
+  const res = await fetch('/api/ai/chat-krs', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(params),
+  });
+
+  const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  if (!res.ok) {
+    const message =
+      typeof data.error === 'string' && data.error
+        ? data.error
+        : 'AI sohbet servisinden yanıt alınamadı.';
+    throw new Error(message);
+  }
+
+  return data as unknown as import('../types/okr').AiKeyChatResponse;
+}
