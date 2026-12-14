@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { OkrCanvas } from './components/OkrCanvas';
 import { NewObjectiveModal } from './components/NewObjectiveModal';
 

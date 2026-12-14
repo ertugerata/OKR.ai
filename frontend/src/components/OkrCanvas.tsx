@@ -10,6 +10,7 @@ import {
   Connection,
   Node,
   Edge,
+  OnNodeDrag,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { fetchPeriodGraph } from '../services/okrService';
@@ -126,7 +127,7 @@ export const OkrCanvas: React.FC<OkrCanvasProps> = ({ period }) => {
     };
   }, [period, setNodes, setEdges]);
 
-  const onNodeDragStop = useCallback((_: React.MouseEvent, node: Node) => {
+  const onNodeDragStop: OnNodeDrag = useCallback((_, node) => {
     if (node.id.startsWith('demo-')) return;
     pb.collection('okr_nodes')
       .update(node.id, {
