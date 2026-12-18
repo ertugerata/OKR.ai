@@ -1,0 +1,33 @@
+# OKR.ai Evidence Watcher Kural Tanımları
+# Bu dosyayı 'rules.yaml' olarak kopyalayıp kendi KR ID'lerinizi girin.
+
+pocketbase_url: "http://pocketbase:8090"
+poll_interval_seconds: 15
+
+rules:
+  # 1. Örnek: Belirli bir klasörde dosya oluştuğunda %100 tamamla
+  - id: "rule_q1_rapor"
+    name: "Q1 Onaylı Rapor Belgesi"
+    node_id: "BURAYA_KR_RECORD_ID_YAZIN"
+    type: "file_exists"
+    watch_path: "/data/evidence/2026-Q1"
+    pattern: "*onay*.pdf"
+    target_value: 1
+
+  # 2. Örnek: Klasördeki dosya sayısını sayarak ilerlemeyi gönder
+  - id: "rule_sozlesme_sayisi"
+    name: "İmzalı Sözleşme Sayısı"
+    node_id: "BURAYA_KR_RECORD_ID_YAZIN"
+    type: "file_count"
+    watch_path: "/data/evidence/sozlesmeler"
+    pattern: "*.pdf"
+
+  # 3. Örnek: Excel/CSV dosyasındaki bir sütun toplamını oku
+  - id: "rule_satis_excel"
+    name: "Aylık Satış Toplamı"
+    node_id: "BURAYA_KR_RECORD_ID_YAZIN"
+    type: "excel_sum"
+    watch_path: "/data/evidence/tablolar/satis_ozeti.xlsx"
+    sheet_name: "Sayfa1"
+    column_letter: "C"
+    skip_header: true
