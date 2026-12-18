@@ -1,0 +1,37 @@
+# Ortam değişkenleri ve gizli anahtarlar
+.env
+.env.*
+!.env.example
+
+# PocketBase veritabanı ve yerel dosyalar
+backend/pb_data/
+pb_data/
+
+# Evidence Watcher yerel kuralları ve kanıt belgeleri
+watcher/rules.yaml
+evidence/
+!watcher/rules.yaml.example
+
+# Node.js / Frontend bağımlılıkları ve build çıktıları
+node_modules/
+frontend/node_modules/
+dist/
+frontend/dist/
+.vite/
+*.tsbuildinfo
+
+# Python / uv yerel ortamı
+__pycache__/
+*.py[cod]
+.venv/
+watcher/.venv/
+
+# Loglar ve işletim sistemi kalıntıları
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# IDE / Editör ayarları
+.vscode/
+.idea/
