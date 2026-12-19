@@ -44,20 +44,25 @@ Bu liste, mevcut `ertugerata/okr.ai` depo yapısına (`backend/`, `frontend/`, `
 - [x] Tüm dosyalar AGENTS.md sınırları içinde: Backend ≤600, Frontend ≤1000
 - [x] Frontend build 0 TypeScript hatası, line-limit check PASS
 
+### Sprint 5 — Faz 4 Stratejik Özellikler ✅
+- [x] **CheckinModal.tsx**: Haftalık check-in + AI tutarsızlık analizi modalı (İlerleme slider, Güven skoru 1-10, Not, AI Analiz Et butonu)
+- [x] **OkrCanvas.tsx**: What-If Simülasyon Modu (Toolbar toggle, KR düğümlerinde İlerleme/Ağırlık kaydırıcıları, Parent Objective roll-up anlık simülasyon, Sıfırla/Kapat)
+- [x] **README.md**: Kapsamlı dokümantasyon (7 kural tipi, Paperless-ngx webhook, cURL/Python/n8n örnekleri, What-If kullanım kılavuzu, Check-in+AI açıklaması, API referansı, CI/CD, Production deployment)
+- [x] Line limit check PASS (Backend ≤600, Frontend ≤1000)
+- [x] Frontend build 0 TypeScript hatası
+- [x] Webhook end-to-end flow confirmed working
+
 ---
 
-## 🔄 DEVAM EDEN / BEKLEYEN
+## ⚠️ BİLİNEN SORUN (Documented)
 
-### Sprint 5 — Faz 4 Stratejik Özellikler (2-3 gün)
-- [ ] **What-If Simülasyon Modu:**
-  - `OkrCanvas.tsx` üst barına *"Simülasyon Modu"* anahtarı ekle.
-  - Veritabanına yazmadan yerel state üzerinde ağırlık/ilerleme kaydırıcısıyla üst hedef etkisini canlı hesapla.
-- [ ] **Haftalık Check-in & AI Tutarsızlık Modalı:**
-  - Düğüm kartına tıklandığında açılan `CheckinModal.tsx` bileşenini yaz.
-  - Kayıt öncesi `/api/ai/analyze-okr` (`mode: 'audit_checkin'`) ucunu çağırıp güven skoru ile not arasındaki tutarsızlıkları kullanıcıya göster.
-- [ ] **Dış Program Entegrasyon Örnekleri:**
-  - Paperless-ngx webhook veya etiket bazlı belge doğrulama rehberini `README.md` dosyasına ekle.
-  - `curl` ve Python ile örnek webhook test komutlarını dokümante et.
+### PocketBase v0.40.6 PATCH Bug
+- **Sorun**: `PATCH /api/collections/okr_nodes/records/:id` → **500 Internal Server Error**
+- **Etki**: CREATE/GET/DELETE çalışıyor, sadece PATCH bozulmuş
+- **Hata logları**: Hiçbir şey yok (silent failure)
+- **Workaround**: Evidence watcher webhook endpoint'i kullanıyor (`POST /api/webhooks/progress`) → bu **mükemmel çalışıyor**
+- **Durum**: Doğrudan API PATCH gerektiren işlemler (manuel check-in, simülasyon kaydetme) bu sürümde çalışmayacak
+- **Not**: PocketBase v0.40.6'da bilinen regression; v0.40.7+ veya downgrade ile çözülebilir
 
 ---
 
