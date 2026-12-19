@@ -1,5 +1,6 @@
 # OKR.ai Evidence Watcher Kural Tanımları
 # Bu dosyayı 'rules.yaml' olarak kopyalayıp kendi KR ID'lerinizi girin.
+# AI doğrulama için: pip install -e .[ai] ve sistem paketleri (tesseract-ocr, poppler-utils)
 
 pocketbase_url: "http://pocketbase:8090"
 poll_interval_seconds: 15
@@ -22,7 +23,7 @@ rules:
     watch_path: "/data/evidence/sozlesmeler"
     pattern: "*.pdf"
 
-  # 3. Örnek: Excel/CSV dosyasındaki bir sütun toplamını oku
+  # 3. Örnek: Excel dosyasındaki bir sütun toplamını oku
   - id: "rule_satis_excel"
     name: "Aylık Satış Toplamı"
     node_id: "BURAYA_KR_RECORD_ID_YAZIN"
@@ -31,3 +32,58 @@ rules:
     sheet_name: "Sayfa1"
     column_letter: "C"
     skip_header: true
+
+  # 4. Örnek: CSV/Excel dosyasındaki belirli bir hücre değerini oku
+  - id: "rule_kpi_csv"
+    name: "KPI Değeri (CSV/Excel hücre)"
+    node_id: "BURAYA_KR_RECORD_ID_YAZIN"
+    type: "csv_or_excel"
+    watch_path: "/data/evidence/kpi/rapor.csv"
+    sheet_name: ""  # Excel için sayfa adı (CSV'de yok)
+    column_letter: "B"  # Sütun harfi
+    row_index: 2  # Satır indeksi (1-based, header atlanırsa 2 = ilk veri satırı)
+    skip_header: true
+    target_value: 100  # Bu hücre değeri hedefe ulaşınca %100
+
+  # 5. Örnek: HTTP API'den JSONPath ile değer çek
+  - id: "rule_api_metric"
+    name: "Harici API Metriği"
+    node_id: "BURAYA_KR_RECORD_ID_YAZIN"
+    type: "http_json"
+    url: "https://api.example.com/metrics/kpi"
+    headers:
+      Authorization: "Bearer YOUR_API_TOKEN"
+      Accept: "application/json"
+    json_path: "$.data.value"  # JSONPath ifadesi
+    target_value: 1000  # API'den dönen değer hedefe ulaşınca %100
+
+  # 6. Örnek: Webhook - harici sistemden (Paperless-ngx, n8n, Zapier vb.)
+  # Watcher bu kuralı sadece tanır; değerlendirme yapmaz.
+  # Harici sistem şu endpoint'e POST atmalı:
+  #   POST /api/webhooks/progress
+  #   Header: X-OKR-Secret: <secret>
+  #   Body: {"node_id": "...", "current_value": 1, "evidence_source": "paperless:doc-123"}
+  - id: "rule_paperless_webhook"
+    name: "Paperless-ngx Webhook"
+    node_id: "BURAYA_KR_RECORD_ID_YAZIN"
+    type: "webhook"
+    watch_path: "/data/evidence/paperless"  # Sadece izleme amaçlı
+
+  # 7. Örnek: AI Kanıt Doğrulama (PDF/Görsel OCR + LLM)
+  # Gereksinimler: pip install -e .[ai] + sistem paketleri (tesseract-ocr, poppler-utils)
+  # OPENROUTER_API_KEY ortam değişkeni tanımlı olmalı
+  - id: "rule_ai_verify"
+    name: "AI Belge Doğrulama"
+    node_id: "BURAYA_KR_RECORD_ID_YAZIN"
+    type: "ai_verify"
+    watch_path: "/data/evidence/2026-Q1"
+    pattern: "*.pdf"  # veya "*.png", "*.jpg"
+    ai_prompt: |
+      Bu belge şu kriterleri karşılıyor mu?
+      1. Belge başlığında "Onay" veya "Approval" kelimesi var mı?
+      2. İmza alanı dolu mu?
+      3. Tarih 2026 yılına ait mi?
+      4. Belge numarası QR kodunda geçiyor mu?
+      Eğer TÜM kriterler sağlanıyorsa verified: true, aksi halde false döndür.
+    model: "google/gemini-2.5-flash"  # OpenRouter model
+    base_url: "https://openrouter.ai/api/v1"  # OpenRouter endpoint
