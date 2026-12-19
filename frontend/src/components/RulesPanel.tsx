@@ -648,18 +648,4 @@ const FieldRowComp = (props: { label: string; icon?: React.ReactNode; children: 
   </div>
 );
 
-function getDefaultRule(type: VerificationRuleType): VerificationRule {
-  const base = { type, enabled: true };
-  switch (type) {
-    case 'file_exists': return { ...base, watch_path: '', pattern: '*.pdf', target_value: 1 };
-    case 'file_count': return { ...base, watch_path: '', pattern: '*.pdf', target_value: 10 };
-    case 'csv_or_excel': return { ...base, watch_path: '', sheet_name: '', column_letter: 'A', row_index: 1, skip_header: true, target_value: 100 };
-    case 'excel_sum': return { ...base, watch_path: '', sheet_name: '', column_letter: 'A', skip_header: true };
-    case 'http_json': return { ...base, url: '', headers: {}, json_path: '', target_value: 100 };
-    case 'webhook': return { ...base, watch_path: '' };
-    case 'ai_verify': return { ...base, watch_path: '', pattern: '*.pdf', ai_prompt: '', model: 'google/gemini-2.5-flash', base_url: 'https://openrouter.ai/api/v1' };
-    default: return base;
-  }
-}
-
 export default RulesPanel;
