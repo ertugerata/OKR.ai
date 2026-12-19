@@ -9,6 +9,7 @@ export interface VerificationRule {
   target_value?: number;
   sheet_name?: string;
   column_letter?: string;
+  row_index?: number;
   skip_header?: boolean;
   url?: string;
   headers?: Record<string, string>;

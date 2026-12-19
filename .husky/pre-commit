@@ -1,0 +1,22 @@
+#!/usr/bin/env sh
+. "$(dirname -- "$0")/_/husky.sh"
+
+# Run line limit check
+echo "Running pre-commit checks..."
+
+# Run line limit check
+./scripts/check-line-limits.sh
+
+# Run lint (if available)
+if [ -f "frontend/package.json" ] && grep -q '"lint"' frontend/package.json; then
+    echo "Running frontend lint..."
+    cd frontend && npm run lint
+fi
+
+# Run type check (if available)
+if [ -f "frontend/package.json" ] && grep -q '"typecheck"\|"tsc"' frontend/package.json; then
+    echo "Running frontend type check..."
+    cd frontend && npx tsc --noEmit
+fi
+
+echo "Pre-commit checks passed!"
