@@ -1,7 +1,7 @@
 /// <reference path="../pb_data/types.d.ts" />
 
 migrate((app) => {
-  // 1. OKR Düğümleri (Objective, Key Result, Initiative)
+  // 1. OKR Düğümleri (Objective, Key Result, Initiative) - parent_id hariç
   const nodes = new Collection({
     name: "okr_nodes",
     type: "base",
@@ -19,21 +19,15 @@ migrate((app) => {
         required: true,
         values: ["OBJECTIVE", "KEY_RESULT", "INITIATIVE"]
       },
-      {
-        name: "parent_id",
-        type: "relation",
-        collectionId: "",
-        maxSelect: 1
-      },
-      { name: "path", type: "text" }, // Materialized path: /rootId/parentId/
-      { name: "period", type: "text", required: true }, // Örn: 2026-Q1
+      { name: "path", type: "text" },
+      { name: "period", type: "text", required: true },
       { name: "start_value", type: "number" },
       { name: "target_value", type: "number" },
       { name: "current_value", type: "number" },
-      { name: "unit", type: "text" }, // %, TL, adet vb.
-      { name: "weight", type: "number" }, // Varsayılan: 1.0
-      { name: "progress", type: "number" }, // 0 - 100 arası hesaplanan ilerleme
-      { name: "confidence_score", type: "number" }, // 1 - 10 arası güven skoru
+      { name: "unit", type: "text" },
+      { name: "weight", type: "number" },
+      { name: "progress", type: "number" },
+      { name: "confidence_score", type: "number" },
       {
         name: "status",
         type: "select",
@@ -51,10 +45,16 @@ migrate((app) => {
   });
   app.save(nodes);
 
-  // Self-relation (parent_id) bağlama
+  // parent_id self-relation alanını sonradan ekle
   const savedNodes = app.findCollectionByNameOrId("okr_nodes");
-  const parentField = savedNodes.fields.getByName("parent_id");
-  parentField.collectionId = savedNodes.id;
+  savedNodes.fields.add(
+    new Field({
+      name: "parent_id",
+      type: "relation",
+      collectionId: savedNodes.id,
+      maxSelect: 1
+    })
+  );
   app.save(savedNodes);
 
   // 2. Düğümler Arası Bağımlılık, Çakışma ve Uzlaşma İlişkileri
@@ -88,8 +88,8 @@ migrate((app) => {
         values: ["HIERARCHY", "BLOCKS", "SUPPORTS", "CONFLICTS"]
       },
       { name: "ai_reason", type: "text" },
-      { name: "mitigation_suggestion", type: "text" }, // AI uzlaşma/denkleştirme önerisi
-      { name: "severity_score", type: "number" } // 0 - 100 çakışma şiddeti
+      { name: "mitigation_suggestion", type: "text" },
+      { name: "severity_score", type: "number" }
     ]
   });
   app.save(edges);

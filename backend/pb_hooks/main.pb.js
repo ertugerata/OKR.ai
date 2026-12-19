@@ -1,9 +1,18 @@
 /// <reference path="../pb_data/types.d.ts" />
 
+$app.logger().info("=== HOOKS LOADED ===");
+
+// Test router
+routerAdd("GET", "/api/test-hook", (e) => {
+  return e.json(200, { message: "Hook router works!" });
+});
+
 // 1. Roll-up Progress & Otomatik İlerleme Hesaplama Hook'u
 onRecordAfterUpdateSuccess((e) => {
   const record = e.record;
   const parentId = record.getString("parent_id");
+
+  $app.logger().info("Roll-up hook triggered", "record_id", record.id, "parent_id", parentId);
 
   if (!parentId) return;
 
@@ -31,9 +40,12 @@ onRecordAfterUpdateSuccess((e) => {
     const calculatedProgress =
       totalWeight > 0 ? Math.round((weightedProgress / totalWeight) * 100) / 100 : 0;
 
+    $app.logger().info("Roll-up calculated", "parent", parentId, "progress", calculatedProgress, "siblings", siblings.length);
+
     if (parent.getFloat("progress") !== calculatedProgress) {
       parent.set("progress", calculatedProgress);
       $app.save(parent);
+      $app.logger().info("Roll-up updated parent", "parent", parentId, "new_progress", calculatedProgress);
     }
   } catch (err) {
     $app.logger().error("Roll-up hesaplama hatası:", "error", err);
@@ -70,7 +82,7 @@ routerAdd("POST", "/api/ai/analyze-okr", (e) => {
   }
 
   const data = e.requestInfo().body;
-  const mode = data.mode || "suggest_krs"; // "suggest_krs" | "detect_conflicts" | "smart_clone" | "audit_checkin"
+  const mode = data.mode || "suggest_krs";
   const title = data.title || "";
   const period = data.period || "";
 
@@ -86,15 +98,30 @@ routerAdd("POST", "/api/ai/analyze-okr", (e) => {
   let userPrompt = "";
 
   if (mode === "suggest_krs") {
+    const existingKrs = $app.findRecordsByFilter(
+      "okr_nodes",
+      "node_type = 'KEY_RESULT' && period = {:period}",
+      "-created",
+      50,
+      0,
+      { period: period }
+    );
+    const existingList = existingKrs.map((r) => ({
+      id: r.id,
+      title: r.getString("title"),
+      unit: r.getString("unit"),
+      target: r.getFloat("target_value"),
+    }));
+
     systemPrompt =
-      "Sen kıdemli bir OKR koçusun. Verilen hedef için SMART kriterlerine uygun 3-5 adet Anahtar Sonuç (KR) öner. Yanıtını SADECE geçerli JSON formatında dön: { \"suggested_krs\": [{ \"title\": string, \"start_value\": number, \"target_value\": number, \"unit\": string, \"weight\": number }] }";
-    userPrompt = `Hedef: ${title} (Dönem: ${period})`;
+      "Sen bir strateji ve OKR uzmanısın. Verilen hedef başlığına göre SMART kriterlere uygun 3-5 adet Anahtar Sonuç (Key Result) öner. Yanıtını SADECE JSON formatında dön: { \"key_results\": [{ \"title\": string, \"start_value\": number, \"target_value\": number, \"unit\": string, \"weight\": number, \"rationale\": string }] }";
+    userPrompt = `Hedef: ${title}\nDönem: ${period}\nMevcut KR Sayısı: ${existingList.length}`;
   } else if (mode === "detect_conflicts") {
     const activeKrs = $app.findRecordsByFilter(
       "okr_nodes",
       "node_type = 'KEY_RESULT' && period = {:period}",
       "-created",
-      60,
+      100,
       0,
       { period: period }
     );
@@ -162,6 +189,7 @@ routerAdd("POST", "/api/webhooks/progress", (e) => {
   const nodeId = body.node_id;
   const newValue = Number(body.current_value);
   const note = body.note || "Otomatik entegrasyon güncellemesi";
+  const evidenceSource = body.evidence_source || "";
 
   if (!nodeId || isNaN(newValue)) {
     return e.json(400, { error: "node_id ve sayısal current_value zorunludur." });
@@ -179,6 +207,10 @@ routerAdd("POST", "/api/webhooks/progress", (e) => {
 
     node.set("current_value", newValue);
     node.set("progress", clampedPct);
+    if (clampedPct >= 100) {
+      node.set("status", "COMPLETED");
+    }
+    node.set("last_verified_at", new Date().toISOString());
     $app.save(node);
 
     const checkinCol = $app.findCollectionByNameOrId("okr_checkins");
@@ -188,10 +220,15 @@ routerAdd("POST", "/api/webhooks/progress", (e) => {
     checkinRec.set("new_value", newValue);
     checkinRec.set("confidence_score", node.getFloat("confidence_score") || 7);
     checkinRec.set("note", note);
+    if (evidenceSource) {
+      checkinRec.set("evidence_source", evidenceSource);
+    }
     $app.save(checkinRec);
 
-    return e.json(200, { ok: true, progress: clampedPct });
+    return e.json(200, { ok: true, progress: clampedPct, status: node.get("status") });
   } catch (err) {
     return e.json(404, { error: "Düğüm bulunamadı." });
   }
 });
+
+$app.logger().info("All hooks and routers registered");

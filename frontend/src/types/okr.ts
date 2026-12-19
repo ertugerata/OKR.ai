@@ -2,6 +2,20 @@ export type NodeType = 'OBJECTIVE' | 'KEY_RESULT' | 'INITIATIVE';
 export type EdgeType = 'HIERARCHY' | 'BLOCKS' | 'SUPPORTS' | 'CONFLICTS';
 export type NodeStatus = 'ON_TRACK' | 'AT_RISK' | 'BEHIND' | 'COMPLETED';
 
+export interface VerificationRule {
+  type: 'file_exists' | 'file_count' | 'csv_or_excel' | 'excel_sum' | 'http_json' | 'webhook' | 'ai_verify';
+  watch_path?: string;
+  pattern?: string;
+  target_value?: number;
+  sheet_name?: string;
+  column_letter?: string;
+  skip_header?: boolean;
+  url?: string;
+  headers?: Record<string, string>;
+  json_path?: string;
+  ai_prompt?: string;
+}
+
 export interface OkrNodeRecord {
   id: string;
   title: string;
@@ -18,6 +32,9 @@ export interface OkrNodeRecord {
   progress: number;
   confidence_score: number;
   status: NodeStatus;
+  verification_rule?: VerificationRule;
+  last_verified_at?: string;
+  ai_audit_flag: boolean;
   pos_x: number;
   pos_y: number;
   owner: string;
@@ -31,6 +48,20 @@ export interface OkrEdgeRecord {
   ai_reason: string;
   mitigation_suggestion: string;
   severity_score: number;
+}
+
+export interface OkrCheckinRecord {
+  id: string;
+  node: string;
+  previous_value: number;
+  new_value: number;
+  confidence_score: number;
+  note: string;
+  ai_discrepancy_flag: boolean;
+  ai_discrepancy_reason: string;
+  evidence_source?: string;
+  author: string;
+  created: string;
 }
 
 export interface SuggestedKeyResult {
