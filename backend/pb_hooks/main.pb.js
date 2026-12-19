@@ -52,6 +52,39 @@ onRecordAfterUpdateSuccess((e) => {
   }
 }, "okr_nodes");
 
+// 1b. Otomatik İlerleme Hesaplama (current_value değiştiğinde progress hesapla)
+// NOTE: PATCH endpoint has a known issue in PocketBase v0.40.6 (returns 500).
+// This hook works when updates happen via webhook or direct $app.save().
+onRecordAfterUpdateSuccess((e) => {
+  const record = e.record;
+  const nodeType = record.getString("node_type");
+  const currentValue = record.getFloat("current_value");
+  const startValue = record.getFloat("start_value") || 0;
+  const targetValue = record.getFloat("target_value") || 100;
+
+  $app.logger().info("Auto progress hook triggered", "record_id", record.id, "node_type", nodeType, "current_value", currentValue);
+
+  if (nodeType !== "KEY_RESULT" && nodeType !== "INITIATIVE") return;
+  if (currentValue === null || currentValue === undefined) return;
+
+  const span = targetValue - startValue;
+  const rawPct = span !== 0 ? ((currentValue - startValue) / span) * 100 : 0;
+  const clampedPct = Math.max(0, Math.min(100, Math.round(rawPct * 100) / 100));
+
+  const currentProgress = record.getFloat("progress") || 0;
+
+  $app.logger().info("Auto progress calculated", "record_id", record.id, "rawPct", rawPct, "clampedPct", clampedPct, "currentProgress", currentProgress);
+
+  if (currentProgress !== clampedPct) {
+    $app.logger().info("Auto progress calculated - SAVING", "record_id", record.id, "progress", clampedPct);
+    record.set("progress", clampedPct);
+    if (clampedPct >= 100) {
+      record.set("status", "COMPLETED");
+    }
+    $app.save(record);
+  }
+}, "okr_nodes");
+
 // 2. Scope Creep (Hedef Kayması) Kayıt Hook'u
 onRecordUpdate((e) => {
   const record = e.record;
