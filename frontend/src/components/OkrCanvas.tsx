@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect } from 'react';
+import React, { useCallback, useEffect, useMemo } from 'react';
 import {
   ReactFlow,
   Background,
@@ -13,8 +13,9 @@ import {
   OnNodeDrag,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { fetchPeriodGraph } from '../services/okrService';
+import { fetchPeriodGraph, fetchVerificationRules } from '../services/okrService';
 import { pb } from '../lib/pocketbase';
+// import { CheckCircle2, FileText, Globe, Zap } from 'lucide-react';
 
 interface OkrCanvasProps {
   period: string;
@@ -75,6 +76,15 @@ export const OkrCanvas: React.FC<OkrCanvasProps> = ({ period }) => {
   const [nodes, setNodes, onNodesChange] = useNodesState(fallbackNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(fallbackEdges);
 
+  const [verificationRules, setVerificationRules] = React.useState<Record<string, import('../types/okr').VerificationRule>>({});
+
+  useEffect(() => {
+    let active = true;
+    fetchVerificationRules(period).then((rules) => {
+      if (active) setVerificationRules(rules);
+    });
+  }, [period]);
+
   useEffect(() => {
     let active = true;
     fetchPeriodGraph(period)
@@ -83,19 +93,40 @@ export const OkrCanvas: React.FC<OkrCanvasProps> = ({ period }) => {
 
         const mappedNodes: Node[] = dbNodes.map((n) => {
           const isObj = n.node_type === 'OBJECTIVE';
+          const rule = verificationRules[n.id];
+          let label = `${isObj ? '🎯' : '📊'} ${n.title} (%${n.progress || 0})`;
+          let border = isObj ? '1px solid #38bdf8' : '1px solid #22c55e';
+          let badge = '';
+
+          if (rule) {
+            const icons: Record<string, string> = {
+              file_exists: '📄',
+              file_count: '📄',
+              csv_or_excel: '📊',
+              excel_sum: '📊',
+              http_json: '🌐',
+              webhook: '⚡',
+              ai_verify: '🤖',
+            };
+            badge = `${icons[rule.type] || '🤖'} Otomatik`;
+            border = '1px solid #22c55e';
+          }
+
           return {
             id: n.id,
             position: { x: n.pos_x || 200, y: n.pos_y || 100 },
             data: {
-              label: `${isObj ? '🎯' : '📊'} ${n.title} (%${n.progress || 0})`,
+              label,
+              verificationRule: rule,
+              badge,
             },
             style: {
               background: isObj ? '#1e293b' : '#0f172a',
               color: '#f8fafc',
-              border: isObj ? '1px solid #38bdf8' : '1px solid #22c55e',
+              border,
               borderRadius: 8,
               padding: 12,
-              maxWidth: 260,
+              maxWidth: 280,
               fontSize: 12,
             },
           };
@@ -125,7 +156,32 @@ export const OkrCanvas: React.FC<OkrCanvasProps> = ({ period }) => {
     return () => {
       active = false;
     };
-  }, [period, setNodes, setEdges]);
+  }, [period, setNodes, setEdges, verificationRules]);
+
+  // Custom node type to show badge
+  const nodeTypes = useMemo(() => ({
+    default: ({ data }: { data: { label: string; badge?: string } }) => (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+        <div>{data.label}</div>
+        {data.badge && (
+          <span
+            style={{
+              fontSize: 10,
+              padding: '2px 6px',
+              borderRadius: 4,
+              background: 'rgba(34, 197, 94, 0.2)',
+              color: '#22c55e',
+              border: '1px solid #22c55e',
+              alignSelf: 'flex-start',
+              fontWeight: 600,
+            }}
+          >
+            {data.badge}
+          </span>
+        )}
+      </div>
+    ),
+  }), []);
 
   const onNodeDragStop: OnNodeDrag = useCallback((_, node) => {
     if (node.id.startsWith('demo-')) return;
@@ -152,6 +208,7 @@ export const OkrCanvas: React.FC<OkrCanvasProps> = ({ period }) => {
         onNodeDragStop={onNodeDragStop}
         onConnect={onConnect}
         fitView
+        nodeTypes={nodeTypes}
       >
         <Background color="#334155" gap={16} />
         <Controls />
