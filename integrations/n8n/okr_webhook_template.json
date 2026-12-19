@@ -1,0 +1,136 @@
+{
+  "name": "OKR.ai Webhook Template",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "okr-webhook",
+        "options": {}
+      },
+      "id": "webhook-trigger",
+      "name": "OKR Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        250,
+        300
+      ],
+      "webhookId": "okr-webhook"
+    },
+    {
+      "parameters": {
+        "functionCode": "const nodeId = items[0].json.node_id;\nconst currentValue = items[0].json.current_value;\nconst evidenceSource = items[0].json.evidence_source || 'n8n-workflow';\nconst note = items[0].json.note || 'n8n workflow update';\n\nreturn [{\n  json: {\n    node_id: nodeId,\n    current_value: currentValue,\n    evidence_source: evidenceSource,\n    note: note\n  }\n}];"
+      },
+      "id": "transform-data",
+      "name": "Transform Data",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        500,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "url": "http://pocketbase:8090/api/webhooks/progress",
+        "options": {},
+        "method": "POST",
+        "jsonParameters": true,
+        "options": {},
+        "headerParametersJson": "{\n  \"Content-Type\": \"application/json\",\n  \"X-OKR-Secret\": \"{{$credentials.okrWebhookSecret}}\"\n}",
+        "bodyParametersJson": "={{$json}}"
+      },
+      "id": "send-to-pocketbase",
+      "name": "Send to PocketBase",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [
+        750,
+        300
+      ],
+      "credentials": {
+        "httpHeaderAuth": "okrWebhookSecret"
+      }
+    },
+    {
+      "parameters": {
+        "functionCode": "const response = items[0].json;\nreturn [{\n  json: {\n    success: true,\n    message: 'OKR güncellendi',\n    data: response\n  }\n}];"
+      },
+      "id": "format-response",
+      "name": "Format Response",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        1000,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "functionCode": "return [{\n  json: {\n    error: true,\n    message: 'Webhook işleme hatası',\n    error: items[0].json\n  }\n}];"
+      },
+      "id": "error-handler",
+      "name": "Error Handler",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        750,
+        500
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Transform Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transform Data": {
+      "main": [
+        [
+          {
+            "node": "Send to PocketBase",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send to PocketBase": {
+      "main": [
+        [
+          {
+            "node": "Format Response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error Handler",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Response": {
+      "main": [
+        []
+      ]
+    },
+    "Error Handler": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {},
+  "id": "okr-webhook-template"
+}

@@ -1,8 +1,5 @@
 FROM python:3.12-slim
 
-# uv paket yöneticisini resmi imajdan al
-COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
-
 WORKDIR /app
 
 # Sistem bağımlılıkları (AI OCR için opsiyonel)
@@ -21,15 +18,20 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libgl1 \
     && rm -rf /var/lib/apt/lists/*
 
-# Bağımlılıkları kopyala ve izole .venv ortamına kur
-COPY pyproject.toml ./
-# AI opsiyonel bağımlılıkları da kur (openai, pytesseract, pillow, pdfplumber)
-RUN uv sync --no-dev --no-install-project --extra ai
+# pip'i güncelle ve bağımlılıkları kur
+RUN pip install --no-cache-dir --upgrade pip setuptools wheel
 
-COPY main.py ./
+# Bağımlılıkları requirements.txt'den kur (proje paketlemeden)
+COPY requirements.txt ./
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Proje dosyalarını kopyala (pyproject.toml olmadan)
+COPY run.py ./
 COPY ai_verifier.py ./
 COPY rules.yaml.example ./rules.yaml.example
 
+# PYTHONPATH ayarla
+ENV PYTHONPATH=/app
 ENV PYTHONUNBUFFERED=1
 
-CMD ["uv", "run", "python", "main.py"]
+CMD ["python", "run.py"]

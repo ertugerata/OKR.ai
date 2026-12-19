@@ -4,6 +4,7 @@ export type NodeStatus = 'ON_TRACK' | 'AT_RISK' | 'BEHIND' | 'COMPLETED';
 
 export interface VerificationRule {
   type: 'file_exists' | 'file_count' | 'csv_or_excel' | 'excel_sum' | 'http_json' | 'webhook' | 'ai_verify';
+  enabled?: boolean;
   watch_path?: string;
   pattern?: string;
   target_value?: number;
@@ -15,6 +16,8 @@ export interface VerificationRule {
   headers?: Record<string, string>;
   json_path?: string;
   ai_prompt?: string;
+  model?: string;
+  base_url?: string;
 }
 
 export interface OkrNodeRecord {

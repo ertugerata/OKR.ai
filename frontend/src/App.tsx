@@ -1,13 +1,15 @@
 import { useState } from 'react';
-import { MessageSquarePlus } from 'lucide-react';
+import { MessageSquarePlus, FileText } from 'lucide-react';
 import { OkrCanvas } from './components/OkrCanvas';
 import { NewObjectiveModal } from './components/NewObjectiveModal';
 import { AiKeyChatDrawer } from './components/AiKeyChatDrawer';
+import { RulesPanel } from './components/RulesPanel';
 
 export function App() {
   const [period, setPeriod] = useState('2026-Q1');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isChatOpen, setIsChatOpen] = useState(false);
+  const [isRulesOpen, setIsRulesOpen] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
 
   return (
@@ -42,6 +44,13 @@ export function App() {
             <span>AI & Web Key Chat</span>
           </button>
           <button
+            onClick={() => setIsRulesOpen(true)}
+            className="px-3.5 py-1.5 text-sm rounded-lg font-medium flex items-center gap-1.5 border transition bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-100"
+          >
+            <FileText className="w-4 h-4 text-emerald-400" />
+            <span>Kanıt Kuralları</span>
+          </button>
+          <button
             onClick={() => setIsModalOpen(true)}
             className="px-3.5 py-1.5 text-sm bg-sky-600 hover:bg-sky-500 rounded-lg font-medium transition"
           >
@@ -66,6 +75,12 @@ export function App() {
         period={period}
         onClose={() => setIsChatOpen(false)}
         onCreated={() => setRefreshKey((k) => k + 1)}
+      />
+
+      <RulesPanel
+        isOpen={isRulesOpen}
+        period={period}
+        onClose={() => setIsRulesOpen(false)}
       />
     </div>
   );

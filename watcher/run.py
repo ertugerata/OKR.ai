@@ -5,7 +5,7 @@ import logging
 import csv
 import json
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 import httpx
 import yaml
@@ -35,11 +35,97 @@ logger = logging.getLogger("okr-watcher")
 RULES_PATH = Path(os.getenv("RULES_FILE", "/app/rules.yaml"))
 WEBHOOK_SECRET = os.getenv("OKR_WEBHOOK_SECRET", "")
 PB_URL_OVERRIDE = os.getenv("POCKETBASE_URL", "")
+PB_WATCHER_EMAIL = os.getenv("PB_WATCHER_EMAIL", "")
+PB_WATCHER_PASSWORD = os.getenv("PB_WATCHER_PASSWORD", "")
+POLL_INTERVAL_SECONDS = int(os.getenv("POLL_INTERVAL_SECONDS", "15"))
 
 
-def load_config() -> Dict[str, Any]:
+def load_fallback_config() -> Dict[str, Any]:
+    """rules.yaml dosyasını yedek yapılandırma olarak yükler."""
     if not RULES_PATH.exists():
-        logger.warning("rules.yaml bulunamadı, rules.yaml.example bekleniyor: %s", RULES_PATH)
+        logger.warning("rules.yaml bulunamadı, fallback yapılandırma kullanılıyor: %s", RULES_PATH)
+        return {"pocketbase_url": "http://pocketbase:8090", "rules": []}
+    with RULES_PATH.open("r", encoding="utf-8") as f:
+        return yaml.safe_load(f) or {}
+
+
+class PocketBaseClient:
+    """PocketBase REST API istemcisi - kural çekimi ve kimlik doğrulama için."""
+
+    def __init__(self, base_url: str, email: str = "", password: str = ""):
+        self.base_url = base_url.rstrip("/")
+        self.email = email
+        self.password = password
+        self._token: Optional[str] = None
+        self._client = httpx.Client(timeout=30.0)
+
+    def _auth_headers(self) -> Dict[str, str]:
+        headers = {"Content-Type": "application/json"}
+        if self._token:
+            headers["Authorization"] = f"Bearer {self._token}"
+        return headers
+
+    def authenticate(self) -> bool:
+        """Email/password ile kimlik doğrulama yapar."""
+        if not self.email or not self.password:
+            logger.debug("PB_WATCHER_EMAIL/PASSWORD tanımlı değil; anonim erişim deneniyor")
+            return True
+        try:
+            resp = self._client.post(
+                f"{self.base_url}/api/collections/users/auth-with-password",
+                json={"identity": self.email, "password": self.password},
+                timeout=15.0,
+            )
+            if resp.status_code == 200:
+                self._token = resp.json().get("token")
+                logger.info("PocketBase kimlik doğrulaması başarılı")
+                return True
+            else:
+                logger.warning("PocketBase kimlik doğrulaması başarısız (%s): %s", resp.status_code, resp.text)
+                return False
+        except Exception as exc:
+            logger.error("PocketBase kimlik doğrulaması hatası: %s", exc)
+            return False
+
+    def fetch_kr_rules(self, period: str = "") -> List[Dict[str, Any]]:
+        """KEY_RESULT düğümlerinden verification_rule'ları çeker."""
+        filter_str = "node_type = 'KEY_RESULT'"
+        if period:
+            filter_str += f" && period = '{period}'"
+        try:
+            resp = self._client.get(
+                f"{self.base_url}/api/collections/okr_nodes/records",
+                params={"filter": filter_str, "perPage": 500},
+                headers=self._auth_headers(),
+                timeout=15.0,
+            )
+            if resp.status_code != 200:
+                logger.warning("KR kural çekimi başarısız (%s): %s", resp.status_code, resp.text)
+                return []
+            data = resp.json()
+            items = data.get("items", [])
+            rules = []
+            for item in items:
+                rule = item.get("verification_rule")
+                if rule and rule.get("enabled") is not False:
+                    # PocketBase'ten gelen kuralı watcher formatına dönüştür
+                    rule_copy = dict(rule)
+                    rule_copy["node_id"] = item["id"]
+                    rule_copy["id"] = f"rule_{item['id']}"
+                    # node_type alanını ekle
+                    rule_copy["node_type"] = "KEY_RESULT"
+                    rules.append(rule_copy)
+            logger.info("PocketBase'den %d aktif kural çekildi", len(rules))
+            return rules
+        except Exception as exc:
+            logger.error("KR kural çekimi hatası: %s", exc)
+            return []
+
+
+def load_fallback_config() -> Dict[str, Any]:
+    """rules.yaml dosyasını yedek yapılandırma olarak yükler."""
+    if not RULES_PATH.exists():
+        logger.warning("rules.yaml bulunamadı, fallback yapılandırma kullanılıyor: %s", RULES_PATH)
         return {"pocketbase_url": "http://pocketbase:8090", "rules": []}
     with RULES_PATH.open("r", encoding="utf-8") as f:
         return yaml.safe_load(f) or {}
@@ -78,8 +164,14 @@ def evaluate_rule(rule: Dict[str, Any], pb_url: str, last_state: Dict[str, float
     node_id = rule.get("node_id", "")
     watch_path = rule.get("watch_path", "")
 
-    if not watch_path or not os.path.exists(watch_path):
+    # webhook_only tipinde yerel dosya tarama yapma
+    if rule_type == "webhook":
+        logger.debug("Webhook kuralı algılandı (harici sistemden bekleniyor): %s", rule_id)
         return
+
+    if rule_type != "http_json" and rule_type != "webhook":
+        if not watch_path or not os.path.exists(watch_path):
+            return
 
     new_value = None
     note = ""
@@ -176,12 +268,6 @@ def evaluate_rule(rule: Dict[str, Any], pb_url: str, last_state: Dict[str, float
                 logger.error("HTTP JSON okuma hatası [%s]: %s", rule_id, exc)
                 return
 
-        elif rule_type == "webhook":
-            # Webhook kuralı: harici sistem POST /api/webhooks/progress çağırır.
-            # Watcher tarafında bir şey yapmaya gerek yok; bilgi amaçlıdır.
-            logger.debug("Webhook kuralı algılandı (harici sistemden bekleniyor): %s", rule_id)
-            return
-
         elif rule_type == "ai_verify":
             if not AI_VERIFIER_AVAILABLE:
                 logger.error("ai_verify için ai_verifier modülü gerekli [%s]", rule_id)
@@ -248,42 +334,124 @@ class EvidenceEventHandler(FileSystemEventHandler):
                 evaluate_rule(rule, self.pb_url, self.last_state)
 
 
-def main() -> None:
-    config = load_config()
-    pb_url = PB_URL_OVERRIDE or config.get("pocketbase_url", "http://pocketbase:8090")
-    rules = config.get("rules", [])
-    poll_interval = int(config.get("poll_interval_seconds", 15))
-    last_state: Dict[str, float] = {}
+class RuleManager:
+    """Dinamik kural yönetimi: PocketBase'den çekme, watchdog güncelleme."""
 
-    logger.info("OKR Evidence Watcher başlatıldı. Kural sayısı: %d | PB: %s", len(rules), pb_url)
+    def __init__(self, pb_client: PocketBaseClient, fallback_rules: List[Dict[str, Any]], pb_url: str, poll_interval: int):
+        self.pb_client = pb_client
+        self.fallback_rules = fallback_rules
+        self.pb_url = pb_url
+        self.poll_interval = poll_interval
+        self.rules: List[Dict[str, Any]] = []
+        self.last_rules_hash = ""
+        self.watched_dirs: set = set()
+        self.observer = Observer()
+        self.handler: Optional[EvidenceEventHandler] = None
+        self.last_state: Dict[str, float] = {}
+
+    def compute_rules_hash(self, rules: List[Dict[str, Any]]) -> str:
+        """Kural listesinin hash'ini hesaplar (değişiklik tespiti için)."""
+        import hashlib
+        content = json.dumps([r.get("id") for r in rules], sort_keys=True)
+        return hashlib.md5(content.encode()).hexdigest()
+
+    def load_rules_from_pocketbase(self) -> List[Dict[str, Any]]:
+        """PocketBase'den kuralları çek, başarısız olursa fallback'e dön."""
+        rules = self.pb_client.fetch_kr_rules()
+        if rules:
+            logger.info("Kurallar PocketBase'den yüklendi (%d kural)", len(rules))
+            return rules
+        else:
+            logger.warning("PocketBase'den kural çekilemedi, rules.yaml fallback kullanılıyor")
+            return self.fallback_rules
+
+    def update_watchdog(self, rules: List[Dict[str, Any]]) -> None:
+        """watchdog gözlemcilerini yeni kurallara göre güncelle."""
+        # Mevcut gözlemcileri temizle
+        self.observer.unschedule_all()
+        self.watched_dirs.clear()
+
+        # Yeni handler oluştur
+        self.handler = EvidenceEventHandler(rules, self.pb_url, self.last_state)
+        
+        watched_dirs = set()
+        for rule in rules:
+            if rule.get("type") in ("webhook", "http_json"):
+                continue  # Bu tipler dosya sistemi izlemez
+            wp = rule.get("watch_path", "")
+            if not wp:
+                continue
+            target_dir = wp if os.path.isdir(wp) else os.path.dirname(wp)
+            if target_dir and os.path.isdir(target_dir) and target_dir not in watched_dirs:
+                self.observer.schedule(self.handler, target_dir, recursive=False)
+                watched_dirs.add(target_dir)
+                logger.info("İzlenen dizin: %s (kural: %s)", target_dir, rule.get("id"))
+        
+        self.watched_dirs = watched_dirs
+        logger.info("Watchdog güncellendi: %d dizin izleniyor", len(watched_dirs))
+
+    def evaluate_all_rules(self, rules: List[Dict[str, Any]]) -> None:
+        """Tüm kuralları değerlendir (polling ve başlangıç)."""
+        for rule in rules:
+            evaluate_rule(rule, self.pb_url, self.last_state)
+
+    def maybe_refresh_rules(self) -> bool:
+        """PocketBase'den kuralları yeniden çek, değişmişse watchdog'u güncelle."""
+        new_rules = self.pb_client.fetch_kr_rules()
+        if not new_rules:
+            # PB başarısız, mevcut kuralları koru
+            return False
+        
+        new_hash = self.compute_rules_hash(new_rules)
+        if new_hash != self.last_rules_hash:
+            logger.info("Kural değişikliği tespit edildi, watchdog güncelleniyor...")
+            self.rules = new_rules
+            self.last_rules_hash = new_hash
+            self.update_watchdog(new_rules)
+            return True
+        return False
+
+
+def main() -> None:
+    # Yapılandırma
+    fallback_config = load_fallback_config()
+    pb_url = PB_URL_OVERRIDE or os.getenv("POCKETBASE_URL", fallback_config.get("pocketbase_url", "http://pocketbase:8090"))
+    fallback_rules = fallback_config.get("rules", [])
+    poll_interval = POLL_INTERVAL_SECONDS
+
+    # PocketBase istemcisi
+    pb_client = PocketBaseClient(pb_url, PB_WATCHER_EMAIL, PB_WATCHER_PASSWORD)
+    if PB_WATCHER_EMAIL and PB_WATCHER_PASSWORD:
+        pb_client.authenticate()
+
+    # Kural yöneticisi
+    rule_manager = RuleManager(pb_client, fallback_rules, pb_url, poll_interval)
+
+    # İlk kural yüklemesi
+    initial_rules = rule_manager.load_rules_from_pocketbase()
+    rule_manager.rules = initial_rules
+    rule_manager.last_rules_hash = rule_manager.compute_rules_hash(initial_rules)
+    rule_manager.update_watchdog(initial_rules)
 
     # İlk açılış taraması
-    for rule in rules:
-        evaluate_rule(rule, pb_url, last_state)
+    rule_manager.evaluate_all_rules(initial_rules)
 
-    observer = Observer()
-    handler = EvidenceEventHandler(rules, pb_url, last_state)
-    watched_dirs = set()
+    # Observer'ı başlat
+    rule_manager.observer.start()
+    logger.info("OKR Evidence Watcher başlatıldı. Kural sayısı: %d | PB: %s", len(initial_rules), pb_url)
 
-    for rule in rules:
-        wp = rule.get("watch_path", "")
-        if not wp:
-            continue
-        target_dir = wp if os.path.isdir(wp) else os.path.dirname(wp)
-        if target_dir and os.path.isdir(target_dir) and target_dir not in watched_dirs:
-            observer.schedule(handler, target_dir, recursive=False)
-            watched_dirs.add(target_dir)
-            logger.info("İzlenen dizin: %s", target_dir)
-
-    observer.start()
     try:
         while True:
             time.sleep(poll_interval)
-            for rule in rules:
-                evaluate_rule(rule, pb_url, last_state)
+            # Periyodik kural yenileme ve değerlendirme
+            rule_manager.maybe_refresh_rules()
+            rule_manager.evaluate_all_rules(rule_manager.rules)
     except KeyboardInterrupt:
-        observer.stop()
-    observer.join()
+        logger.info("Kapatma sinyali alındı...")
+    finally:
+        rule_manager.observer.stop()
+        rule_manager.observer.join()
+        logger.info("OKR Evidence Watcher durduruldu.")
 
 
 if __name__ == "__main__":

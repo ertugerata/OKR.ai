@@ -73,12 +73,24 @@ Tüm stratejik hiyerarşi tek bir özyinelemeli koleksiyonda tutulur (`OBJECTIVE
 ## 4. MVP Özellik Seti ve Fonksiyonel Akışlar
 
 ### 4.1. Otomatik Kanıt Doğrulama & İlerleme İşaretleme (Evidence Watcher)
-Veri girişi yorgunluğunu ortadan kaldırmak için her KR'ye bir doğrulama kuralı bağlanabilir:
+Veri girişi yorgunluğunu ortadan kaldırmak için her KR'ye bir doğrulama kuralı bağlanabilir. Kurallar artık statik `rules.yaml` yerine **UI tabanlı dinamik olarak `okr_nodes.verification_rule` (JSON)** alanına kaydedilir ve Watcher servisi PocketBase API'sinden (her 15 sn'de bir) dinamik olarak çeker.
+
+**Hibrit Otomasyon Mimarisi:**
+1. **Yerel Çekirdek (`watcher/`):** Klasör/dosya (`file_exists`, `file_count`) ve tablo (`excel_sum`, `csv_or_excel`) takibi için hafif, salt okunur (`:ro`) volume ile çalışan Python servisi. PocketBase API'sinden kuralları poll eder, `watchdog` ile dosya sistemini izler ve `POST /api/webhooks/progress` ile KR'leri günceller.
+2. **Dış Dünya / Opsiyonel n8n:** E-posta, Telegram, Google Drive, Paperless-ngx vb. çok adımlı dış olayların `POST /api/webhooks/progress` (`X-OKR-Secret`) ucunu beslemesi. `integrations/n8n/` altındaki hazır JSON şablonlarıyla opsiyonel kurulum.
+
+**Desteklenen Kural Tipleri:**
 1. **Dosya Varlığı (`file_exists`):** Belirtilen klasörde eşleşen bir belge (örn: `2026-Q1/rapor_*.pdf`) oluştuğunda KR'yi otomatik %100 (`COMPLETED`) olarak işaretler.
 2. **Sayısal Dosya Sayımı (`file_count`):** Hedef klasördeki dosya sayısını okuyup `current_value` olarak webhook'a iletir (örn: 10 sözleşme hedefinde 4 dosya varsa %40).
 3. **Excel / CSV Okuma (`csv_or_excel`):** Belirli bir tablodaki hücre, satır sayısı veya sütun toplamını okuyarak ilerlemeyi günceller.
-4. **Dış Program / API / Webhook (`http_json` / `webhook`):** Paperless-ngx, Git, ERP veya AI ajanlarının (MCP) ürettiği olayları `POST /api/webhooks/progress` ucuna (`X-OKR-Secret` başlığıyla) gönderir.
-5. **AI / OCR Kanıt Doğrulama:** Klasöre bırakılan PDF veya görsel belgelerin gerçekten ilgili KR'nin kanıtı olup olmadığını yapay zeka ile doğrulayıp `okr_checkins` tablosuna kanıt notuyla işler.
+4. **Excel Toplamı (`excel_sum`):** Belirli bir sütunun (örn. C sütunu) toplamını okuyarak ilerlemeyi günceller.
+5. **Dış Program / API / Webhook (`http_json` / `webhook`):** Paperless-ngx, Git, ERP veya AI ajanlarının (MCP) ürettiği olayları `POST /api/webhooks/progress` ucuna (`X-OKR-Secret` başlığıyla) gönderir.
+6. **AI / OCR Kanıt Doğrulama:** Klasöre bırakılan PDF veya görsel belgelerin gerçekten ilgili KR'nin kanıtı olup olmadığını yapay zeka ile doğrulayıp `okr_checkins` tablosuna kanıt notuyla işler.
+
+**Frontend "Kanıt Kuralları" Paneli:**
+* Seçili dönemdeki tüm `KEY_RESULT` düğümlerini listeler.
+* Her KR için `verification_rule` JSON alanını form tabanlı düzenler (`enabled`, `type`, `watch_path`, `pattern`, `target_value`, vb.).
+* **Webhook / n8n Entegrasyon Kutusu:** Her KR için hazır `POST {VITE_POCKETBASE_URL}/api/webhooks/progress` uç noktasını, `node_id` bilgisini ve tek tıkla kopyalanabilir `curl` + JSON gövde örneğini gösterir.
 
 ### 4.2. Etkileşimli Strateji Tuvali & "What-If" Simülasyon Modu
 * **Canlı Tuval:** Düğümler arası dikey (`HIERARCHY`) ve yatay (`CONFLICTS`, `BLOCKS`) ilişkiler React Flow üzerinde görselleştirilir; sürüklenen konumlar PocketBase'e kaydedilir.
@@ -95,8 +107,8 @@ Veri girişi yorgunluğunu ortadan kaldırmak için her KR'ye bir doğrulama kur
 
 ---
 
-## 5. Geliştirme Yol Haritası (Roadmap)
+### 5. Geliştirme Yol Haritası (Roadmap)
 * **Faz 1 (Tamamlandı):** Docker izolasyonu, PocketBase şema migration'ları, roll-up ve scope creep hook'ları, 4 modlu AI uç noktası ve `/api/webhooks/progress` ucu.
 * **Faz 2 (Tamamlandı):** Yeni Hedef Sihirbazı (`NewObjectiveModal`), Çakışma Uyarı Paneli (`ConflictWarningPanel`), canlı `OkrCanvas` ve `AiKeyChatDrawer`.
-* **Faz 3 (Sıradaki):** `okr_nodes` için `verification_rule` migration'ı, Docker içi Python **Evidence Watcher** servisi (`rules.yaml` + klasör/dosya/CSV/AI doğrulama) ve frontend kural tanımlama arayüzü.
-* **Faz 4:** **What-If Simülasyon Modu**, haftalık **Check-in Modalı** (AI tutarsızlık analiziyle) ve `server/` vs `backend/` yapısının tekleştirilip modülerleştirilmesi.
+* **Faz 3 (Tamamlandı):** `okr_nodes` için `verification_rule` migration'ı, Docker içi Python **Evidence Watcher** servisi (dinamik PocketBase kural çekimi + klasör/dosya/CSV/AI doğrulama) ve frontend **Kanıt Kuralları** paneli.
+* **Faz 4 (Sıradaki):** **What-If Simülasyon Modu**, haftalık **Check-in Modalı** (AI tutarsızlık analiziyle) ve `server/` vs `backend/` yapısının tekleştirilip modülerleştirilmesi.
