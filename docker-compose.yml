@@ -7,29 +7,66 @@ services:
     restart: unless-stopped
     ports:
       - "8090:8090"
+    # - env_file yerine service-specific environment variables
+    environment:
+      # PocketBase temel ayarları
+      - PB_DIR=/pb/pb_data
+      - PB_MIGRATIONS_DIR=/pb/pb_migrations
+      - PB_HOOKS_DIR=/pb/pb_hooks
+      - OKR_WEBHOOK_SECRET=${OKR_WEBHOOK_SECRET}
+      - OPENAI_COMPAT_BASE_URL=${OPENAI_COMPAT_BASE_URL}
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
+      - OPENROUTER_MODEL=${OPENROUTER_MODEL}
+      - # PB_ENCRYPTION_KEY env'i pocketbase serve --encryptionEnv ile başlatıldığında kullanılır
+      - PB_ENCRYPTION_KEY=${PB_ENCRYPTION_KEY}
+      - # GEMINI_API_KEY artıma gerek yok; OpenRouter/yerel LLM kullanılıyor
+      
     volumes:
       - ./backend/pb_data:/pb/pb_data
       - ./backend/pb_migrations:/pb/pb_migrations
       - ./backend/pb_hooks:/pb/pb_hooks
-    env_file:
-      - .env
+      - ./evidence:/data/evidence:ro
+    
     healthcheck:
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8090/api/health"]
       interval: 15s
       timeout: 5s
       retries: 5
     
+    # Create admin user on first run (if not exists)
+    command: >
+      sh -c |
+      if [ ! -f /pb/pb_data/data.json ]; then
+        echo "First run: creating initial admin user..."
+        /usr/local/bin/pocketbase serve \
+          --http=0.0.0.0:8090 \
+          --dir=/pb/pb_data \
+          --migrationsDir=/pb/pb_migrations \
+          --hooksDir=/pb/pb_hooks \
+          --admin-addr=0.0.0.0:8090 \
+          --source=local
+      else
+        echo "Not first run, starting existing PB..."
+        /usr/local/bin/pocketbase serve \
+          --http=0.0.0.0:8090 \
+          --dir=/pb/pb_data \
+          --migrationsDir=/pb/pb_migrations \
+          --hooksDir=/pb/pb_hooks
+      fi
+
   watcher:
     build:
       context: ./watcher
       dockerfile: Dockerfile
     container_name: okr_watcher
     restart: unless-stopped
-    env_file:
-      - .env
+    # Service-specific environment (env_file yerine)
     environment:
       - POCKETBASE_URL=http://pocketbase:8090
       - RULES_FILE=/app/rules.yaml
+      - OKR_WEBHOOK_SECRET=${OKR_WEBHOOK_SECRET}
+      - AI_API_KEY=${AI_API_KEY}   # AI entegrasyonu için
+      - POLL_INTERVAL_SECONDS=15
     volumes:
       - ./watcher/rules.yaml:/app/rules.yaml:ro
       - ./evidence:/data/evidence:ro
@@ -44,12 +81,16 @@ services:
     container_name: okr_frontend
     restart: unless-stopped
     ports:
-      - "5173:5173"
+      - "5173:80"  # production: frontend -> caddy -> 80/443
+    environment:
+      # Service-specific: these are injected at runtime, not baked into build
+      - VITE_POCKETBASE_URL=http://localhost:8090
+      - VITE_WEBHOOK_SECRET=${OKR_WEBHOOK_SECRET}
+      # allowedHosts: true productionda kaldırıldı (Caddy TLS ile yönetir)
+      # - VITE_ALLOWED_HOSTS=true  ← productionda kaldırıldı
     volumes:
       - ./frontend:/app
       - /app/node_modules
-    environment:
-      - VITE_POCKETBASE_URL=http://localhost:8090
     depends_on:
       pocketbase:
         condition: service_healthy

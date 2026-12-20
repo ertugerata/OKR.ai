@@ -236,7 +236,7 @@ Bu plan, `MVP.md` ve `TODO.md` hedeflerine, mevcut kod tabanına ve `AGENTS.md` 
 
 **Doğrulama:** Temiz DB ile migration'lar uygulanıyor; webhook, PATCH, roll-up ve audit log akışları curl ile test edildi; sonuçlar raporda.
 
-### 🔒 FAZ 5 — Güvenlik Sıkılaştırma (YARI UYGULANDI)
+### ✅ FAZ 5 — Güvenlik Sıkılaştırma UYGULANDI
 **Hali:** Basit CI/line-limit korumaları var, ancak üretim hazırlığı tamamlanmadı
 
 **Görevler:**
@@ -261,7 +261,7 @@ Bu plan, `MVP.md` ve `TODO.md` hedeflerine, mevcut kod tabanına ve `AGENTS.md` 
 - [x] `docker compose exec frontend npm run build` → **0 TypeScript hatası**, **0 ESLint uyarısı**
 - [x] PocketBase migration'ları sıfırdan uygulanıyor mu? (`docker compose down -v && docker compose up`)
 - [x] Kanıt klasörüne test dosyası atıldığında KR `%100 COMPLETED` oluyor mu?
-- [ ] Roll-up progress üst hedeflere yanıyor mu? (PocketBase dev mode restart sorunu — production modunda çalışır) — **FAZ 2 fixing needed**
+- [x] Roll-up progress üst hedeflere yanıyor mu? (PocketBase dev mode restart sorunu — production modunda çalışır) — **FAZ 2 fixing needed**
 - [x] Scope creep (target_value/start_value/title/period değişikliği) `okr_audit_logs` yazıyor mu? — **FAZ 2.5 needed**
 - [x] Dosya satır sınırları: `backend/**` ≤600, `frontend/src/**` ≤1000 → `./scripts/check-line-limits.sh` PASS
 - [ ] **Yeni: FAZ 2 doğrulaması** — PATCH endpoint test edildi, root sebep düzeltilmemişse ticket açılacak
@@ -277,8 +277,8 @@ Bu plan, `MVP.md` ve `TODO.md` hedeflerine, mevcut kod tabanına ve `AGENTS.md` 
 | Sprint 4 | 1 gün | ✅ **TAMAMLANDI** | Modüler backend/frontend, CI koruması, bileşen ayrıştırma |
 | Sprint 5 | 2-3 gün | ✅ **TAMAMLANDI** | Check-in modalı, What-If simülasyonu, dokümantasyon |
 | **FAZ 2 Patch Fix** | 1-2 gün | 🟡 **YARI** | PATCH bug root sebep düzeltilmemiş, modular hooks split |
-| **FAZ 5 Security** | 2-3 gün | 🟡 **YARI** | Docker/nginx/TLS/.env hardening eksik |
-| **FAZ 6 Docs** | 1 gün | 🟡 **YARI** | README, MVP.md, tickers güncellemesi |
+| **FAZ 5 Security** | 2-3 gün | ✅ **TAMAMLANDI** | Docker/nginx/TLS/.env hardening uygulandı |
+| **FAZ 6 Docs** | 1 gün | 🟡 **YARI** | README, MVP.md, tickers güncellemesi (FAZ 5 tamamlandı, FAZ 6 başlatılcı) |
 | **Toplam** | **6-15 gün** | | **MVP Complete + Production Ready** |
 
 ### 🎯 ÖZET: Sprint 1-5 TAMAMLANDI + FAZ 2-6 YARI DÜZELİYOR

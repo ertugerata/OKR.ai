@@ -6,7 +6,7 @@ export default defineConfig({
   server: {
     host: '0.0.0.0',
     port: 5173,
-    allowedHosts: true,
+    # allowedHosts: true productionda Caddy/TLS ile yönetilir, dev'de gereksiz
     watch: {
       usePolling: true,
     },
