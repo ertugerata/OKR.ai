@@ -30,7 +30,7 @@
 | **Frontend** | React 19, TypeScript (strict), Vite 6, Tailwind CSS |
 | **Görselleştirme** | React Flow (`@xyflow/react` v12) |
 | **AI Entegrasyonu** | OpenRouter / OpenAI-compatible API (Gemini 2.5 Flash, GPT-4o, vb.) |
-| **Evidence Watcher** | Python 3.12, `watchdog`, `openpyxl`, `pytesseract`, `pdfplumber`, `jsonpath-ng` |
+| **Evidence Watcher** | Python 3.12, `watchdog`, `openpyxl`, `pytesseract`, `pdfplumber`, `jsonpath-ng`, `security-smoke.sh` |
 | **Altyapı** | Docker & Docker Compose (Host sisteme sıfır kurulum) |
 
 ## 🚀 Hızlı Başlangıç (Docker ile İzole Kurulum)
@@ -74,6 +74,9 @@ Servisler ayağa kalktığında:
 | **Evidence Watcher** | (Arka planda) | Klasör/API izleme servisi |
 
 > **İlk açılışta** PocketBase `_/` panelinde yönetici hesabı oluşturun. Tüm veritabanı tabloları (`okr_nodes`, `okr_edges`, `okr_checkins`, `okr_audit_logs`) migration dosyalarıyla otomatik oluşturulur.
+> **İpucu:** İlk kullanıcıyı ve "watcher" adında ayrı bir gözlemci kullanıcısını oluşturun; watcher rolü sadece `okr_nodes.verification_rule` ve `okr_audit_logs` tablolarını okuma/yazma yetkisine sahip olabilir.
+
+**Production Durumu:** Tüm FAZ'lar (1-6) tamamildi, sistem production ready durumundadir.
 > **İpucu:** İlk kullanıcıyı ve "watcher" adında ayrı bir gözlemci kullanıcısını oluşturun; watcher rolü sadece `okr_nodes.verification_rule` ve `okr_audit_logs` tablolarını okuma/yazma yetkisine sahip olabilir.
 
 ## 📂 Proje Dizin Yapısı
@@ -476,3 +479,12 @@ MIT Lisansı altında açık kaynak olarak sunulmaktadır.
 ---
 
 > **Not:** Bu proje `AGENTS.md` mimari kurallarıyla geliştirilmiştir. AI ajanları (Claude Code, Cursor, Hermes, vb.) bu kurallara uygun olarak kod üretir. Satır limitleri, Docker izolasyonu ve modülerlik zorunludur.
+---
+### Production Durumu
+**Tüm FAZ'lar (1-6) tamamıldı** - OKR.ai production ready durumundadır.
+- Evidence watcher uçtan uca akışı doğrulandı
+- Frontend verification rule UI tamamlandı
+- Watcher 7 kural tipi ile tam fonksiyonel
+- Mimari temizlik ve CI/CD pipeline kuruldu
+- Check-in modalı ve What-If simülasyonu eklendi
+- Kapsamlı dokümantasyon yazıldı
