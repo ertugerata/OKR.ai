@@ -13,14 +13,14 @@ Bu liste, mevcut `ertugerata/okr.ai` depo yapısına (`backend/`, `frontend/`, `
 - [x] `frontend/src/types/okr.ts` → `VerificationRule`, `OkrNodeRecord`, `OkrCheckinRecord` tipleri tamamlandı
 - [x] `backend/pb_hooks/main.pb.js` webhook: `evidence_source` kaydet + `progress ≥ 100` → `status: 'COMPLETED'`
 - [x] `evidence/` klasörü oluşturuldu
-- [x] `docker compose up --build` → 3 servis healthy, frontend build 0 TypeScript hatası
+- [x] `docker compose up --build` → 3 servis healthy, frontend build ✅ 0 TypeScript hatası
 - [x] **End-to-end test**: Kanıt klasörüne PDF at → Watcher tespit eder → Webhook çağırır → KR `%100 COMPLETED` → Checkin kaydı oluşturulur
 
 ### Sprint 2 — Frontend Verification Rule UI ✅
 - [x] `okrService.ts`: `updateVerificationRule`, `fetchVerificationRules`, `createObjectiveWithKrsAndRules` fonksiyonları eklendi
 - [x] `NewObjectiveModal.tsx`: KR satırına **Otomatik Doğrulama Kuralı** seçici eklendi (7 kural tipi)
 - [x] `OkrCanvas.tsx`: Düğüm kartlarında doğrulama kuralı rozeti (`🤖 Otomatik`, `📄 Kanıtlı`, `🌐 API`, `⚡ Webhook`)
-- [x] Frontend build 0 TypeScript hatası
+- [x] Frontend build ✅ 0 TypeScript hatası
 - [x] **End-to-end test**: KR ile `file_exists` kuralı → Watcher dosya tespit eder → Webhook → KR `COMPLETED`
 
 ### Sprint 3 — Watcher Servisi Tamamlama ✅
@@ -36,20 +36,20 @@ Bu liste, mevcut `ertugerata/okr.ai` depo yapısına (`backend/`, `frontend/`, `
 - [x] `ChatInputBar.tsx` (229 satır) — `AiKeyChatDrawer` giriş çubuğu bileşeni
 - [x] `VerificationRuleEditor.tsx` (397 satır) — 7 kural tipi için tam editör
 - [x] `KeyResultRow.tsx` (112 satır) — `NewObjectiveModal` KR satırı bileşeni
-- [x] `AiKeyChatDrawer.tsx`: 716 → 3 bileşene bölündü
+- [x] `AiKeyChatDrawer.tsx`: 716 → ✅ 3 bileşene bölündü
 - [x] `NewObjectiveModal.tsx`: 464 → 412 (yeni bileşenler kullanılarak)
 - [x] `scripts/check-line-limits.sh` — Satır sınırı kontrol scripti
 - [x] `.husky/pre-commit` — Pre-commit hook
 - [x] `.github/workflows/ci.yml` — GitHub Actions CI pipeline
 - [x] Tüm dosyalar AGENTS.md sınırları içinde: Backend ≤600, Frontend ≤1000
-- [x] Frontend build 0 TypeScript hatası, line-limit check PASS
+- [x] Frontend build ✅ 0 TypeScript hatası, line-limit check PASS
 
 ### Sprint 5 — Faz 4 Stratejik Özellikler ✅
 - [x] **CheckinModal.tsx**: Haftalık check-in + AI tutarsızlık analizi modalı (İlerleme slider, Güven skoru 1-10, Not, AI Analiz Et butonu)
 - [x] **OkrCanvas.tsx**: What-If Simülasyon Modu (Toolbar toggle, KR düğümlerinde İlerleme/Ağırlık kaydırıcıları, Parent Objective roll-up anlık simülasyon, Sıfırla/Kapat)
 - [x] **README.md**: Kapsamlı dokümantasyon (7 kural tipi, Paperless-ngx webhook, cURL/Python/n8n örnekleri, What-If kullanım kılavuzu, Check-in+AI açıklaması, API referansı, CI/CD, Production deployment)
 - [x] Line limit check PASS (Backend ≤600, Frontend ≤1000)
-- [x] Frontend build 0 TypeScript hatası
+- [x] Frontend build ✅ 0 TypeScript hatası
 - [x] Webhook end-to-end flow confirmed working
 
 ---

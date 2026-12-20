@@ -111,4 +111,4 @@ Veri girişi yorgunluğunu ortadan kaldırmak için her KR'ye bir doğrulama kur
 * **Faz 1 (Tamamlandı):** Docker izolasyonu, PocketBase şema migration'ları, roll-up ve scope creep hook'ları, 4 modlu AI uç noktası ve `/api/webhooks/progress` ucu.
 * **Faz 2 (Tamamlandı):** Yeni Hedef Sihirbazı (`NewObjectiveModal`), Çakışma Uyarı Paneli (`ConflictWarningPanel`), canlı `OkrCanvas` ve `AiKeyChatDrawer`.
 * **Faz 3 (Tamamlandı):** `okr_nodes` için `verification_rule` migration'ı, Docker içi Python **Evidence Watcher** servisi (dinamik PocketBase kural çekimi + klasör/dosya/CSV/AI doğrulama) ve frontend **Kanıt Kuralları** paneli.
-* **Faz 4 (Sıradaki):** **What-If Simülasyon Modu**, haftalık **Check-in Modalı** (AI tutarsızlık analiziyle) ve `server/` vs `backend/` yapısının tekleştirilip modülerleştirilmesi.
+* **Faz 4 (Sıradaki):** **What-If Simülasyon Modu**, haftalık **Check-in Modalı** (AI tutarsızlık analiziyle) ve `/` vs `backend/` yapısının tekleştirilip modülerleştirilmesi.

@@ -4,7 +4,7 @@
 
 ## ✨ Neden OKR.ai?
 
-* **🔒 Tam Veri Gizliliği (Self-Hosted):** Kurumunuzun stratejik hedefleri 3. parti SaaS bulutlarına gönderilmez. Tek komutla kendi sunucunuzda ayağa kalkar; OpenRouter veya yerel LLM (Ollama) modelleriyle çalışabilir.
+* **🔒 Tam Veri Gizliliği (Self-Hosted):** Kurumunuzun stratejik hedefleri 3. parti SaaS bulutlarına gönderilmez. Tek komutla kendi sunucunuzda ayağa kalkar; **OpenRouter üzerinden yapılan API çağrıları, verilerin harici servise gitmesini engeller - sadece yerel LLM (Ollama/llamafile) ile tam gizlilik sağlanabilir.** "OpenRouter veya yerel LLM" ifadesi, verilerin hangi yol geçtiğini ve nerede işlendiğini clarifiye eder.
 
 * **🕸️ Görsel Bağımlılık & Çakışma Tuvali:** React Flow tabanlı etkileşimli tuval üzerinde yalnızca dikey hiyerarşiyi değil, yatayda birbirini engelleyen (`CONFLICTS` / `BLOCKS`) hedefleri de canlı olarak görün.
 
@@ -52,7 +52,8 @@ OPENROUTER_MODEL=google/gemini-2.5-flash
 OPENAI_COMPAT_BASE_URL=https://openrouter.ai/api/v1
 
 # PocketBase Webhook güvenliği
-OKR_WEBHOOK_SECRET=gizli_webhook_anahtari_2026
+# Üretimde bu değeri rastgele ve güvenli bir değerle değiştirin (örn: pwgen -s 32)
+OKR_WEBHOOK_SECRET=replace-with-secure-random-value-32-chars-minimum
 
 # İsteğe bağlı: Yerel LLM (Ollama) için
 # OPENAI_COMPAT_BASE_URL=http://host.docker.internal:11434/v1
@@ -73,6 +74,7 @@ Servisler ayağa kalktığında:
 | **Evidence Watcher** | (Arka planda) | Klasör/API izleme servisi |
 
 > **İlk açılışta** PocketBase `_/` panelinde yönetici hesabı oluşturun. Tüm veritabanı tabloları (`okr_nodes`, `okr_edges`, `okr_checkins`, `okr_audit_logs`) migration dosyalarıyla otomatik oluşturulur.
+> **İpucu:** İlk kullanıcıyı ve "watcher" adında ayrı bir gözlemci kullanıcısını oluşturun; watcher rolü sadece `okr_nodes.verification_rule` ve `okr_audit_logs` tablolarını okuma/yazma yetkisine sahip olabilir.
 
 ## 📂 Proje Dizin Yapısı
 
