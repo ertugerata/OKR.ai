@@ -33,10 +33,10 @@ while IFS= read -r file; do
         lines=$(wc -l < "$file")
         if [[ $lines -gt $BACKEND_LIMIT ]]; then
             echo -e "${RED}✗ VIOLATION${NC}: $file has $lines lines (limit: $BACKEND_LIMIT)"
-            ((violations++))
+violations=$((violations+1))
         elif [[ $lines -gt $((BACKEND_LIMIT * 80 / 100)) ]]; then
             echo -e "${YELLOW}⚠ WARNING${NC}: $file has $lines lines (approaching limit: $BACKEND_LIMIT)"
-            ((warnings++))
+warnings=$((warnings+1))
         fi
     fi
 done < <(find backend -type f \( -name "*.js" -o -name "*.ts" -o -name "*.json" \) ! -path "*/node_modules/*" ! -path "*/.git/*" 2>/dev/null)
@@ -49,10 +49,10 @@ while IFS= read -r file; do
         lines=$(wc -l < "$file")
         if [[ $lines -gt $FRONTEND_LIMIT ]]; then
             echo -e "${RED}✗ VIOLATION${NC}: $file has $lines lines (limit: $FRONTEND_LIMIT)"
-            ((violations++))
+violations=$((violations+1))
         elif [[ $lines -gt $((FRONTEND_LIMIT * 80 / 100)) ]]; then
             echo -e "${YELLOW}⚠ WARNING${NC}: $file has $lines lines (approaching limit: $FRONTEND_LIMIT)"
-            ((warnings++))
+warnings=$((warnings+1))
         fi
     fi
 done < <(find frontend/src -type f \( -name "*.ts" -o -name "*.tsx" -o -name "*.css" \) ! -path "*/node_modules/*" ! -path "*/.git/*" 2>/dev/null)
