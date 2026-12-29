@@ -19,10 +19,7 @@ auditHandler.registerAuditHooks($app);
 // 4. MCP & Dış Otomasyon Webhook Ucu (aiHandler içinde tanımlı)
 // /api/webhooks/progress - aiHandler.registerAIHooks içinde yer alıyor
 
-// Test router - GÜNCELİLENDİ: gürültülü info logları kaldırıldı
-routerAdd("GET", "/api/test-hook", (e) => {
-  return e.json(200, { message: "Hook router works" });
-});
+
 
 // Health check endpoint'i
 routerAdd("GET", "/api/health", (e) => {

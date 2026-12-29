@@ -74,10 +74,8 @@ export function registerRollupHooks(app) {
 
         parent.set("progress", avgPct);
 
-        // Set status based on progress
+        // Set status based on progress - only COMPLETED if avgPct >= 100
         if (avgPct >= 100) {
-          parent.set("status", "COMPLETED");
-        } else if (completedChildren === totalChildren && totalChildren > 0) {
           parent.set("status", "COMPLETED");
         } else {
           parent.set("status", "ON_TRACK");

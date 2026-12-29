@@ -65,7 +65,6 @@ const getWebhookUrl = () => {
 };
 
 const getWebhookExample = (nodeId: string) => {
-  const url = getWebhookUrl();
   return `curl -X POST "${getWebhookUrl()}" \\
   -H "Content-Type: application/json" \\
   -H "X-OKR-Secret: \${OKR_WEBHOOK_SECRET}" \\
@@ -77,7 +76,7 @@ const getWebhookExample = (nodeId: string) => {
   }'`;
 };
 
-const copyToClipboard = (text: string, nodeId: string) => {
+const copyToClipboard = (text: string) => {
   navigator.clipboard.writeText(text);
 };
 
@@ -116,11 +115,11 @@ export const RulesPanel: React.FC<RulesPanelProps> = ({ isOpen, period, onClose 
     }
   };
 
-  const handleSave = async (node: OkrNodeRecord, rule: VerificationRule | null) => {
+  const handleSave = async (node: OkrNodeRecord, rule?: VerificationRule) => {
     setSavingNodeId(node.id);
     setError(null);
     try {
-      await updateVerificationRule(node.id, rule);
+      await updateVerificationRule(node.id, rule ?? null);
       setNodes(prev => prev.map(n => n.id === node.id ? { ...n, verification_rule: rule } : n));
     } catch (err) {
       setError('Kural kaydedilemedi: ' + (err instanceof Error ? err.message : 'Bilinmeyen hata'));
@@ -151,7 +150,6 @@ export const RulesPanel: React.FC<RulesPanelProps> = ({ isOpen, period, onClose 
   };
 
   const getWebhookExample = (nodeId: string) => {
-    const url = getWebhookUrl();
     return `curl -X POST "${getWebhookUrl()}" \\
   -H "Content-Type: application/json" \\
   -H "X-OKR-Secret: \${OKR_WEBHOOK_SECRET}" \\
@@ -238,7 +236,7 @@ const RuleCard = (props: {
   onRuleChange: (field: keyof VerificationRule, value: any) => void;
   onTypeChange: (type: VerificationRuleType) => void;
   onToggleEnabled: () => void;
-  onSave: (rule: VerificationRule | null) => void;
+  onSave: (rule: VerificationRule | undefined) => void;
   saving: boolean;
   webhookUrl: string;
   webhookExample: (nodeId: string) => string;
