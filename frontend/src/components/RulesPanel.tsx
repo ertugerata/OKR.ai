@@ -1,13 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import {
   X,
-  Plus,
   Loader2,
   Save,
   Copy,
   Check,
-  ExternalLink,
-  AlertTriangle,
   FolderOpen,
   Globe,
   Zap,
@@ -20,9 +17,7 @@ import {
   OkrNodeRecord,
 } from '../types/okr';
 import {
-  fetchVerificationRules,
   updateVerificationRule,
-  fetchObjectivesByPeriod,
 } from '../services/okrService';
 
 type VerificationRuleType =
