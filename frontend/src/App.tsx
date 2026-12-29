@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { MessageSquarePlus, FileText } from 'lucide-react';
 import { OkrCanvas } from './components/OkrCanvas';
+import { LoginForm } from './components/LoginForm';
 import { NewObjectiveModal } from './components/NewObjectiveModal';
 import { AiKeyChatDrawer } from './components/AiKeyChatDrawer';
 import { RulesPanel } from './components/RulesPanel';
@@ -8,9 +9,27 @@ import { RulesPanel } from './components/RulesPanel';
 export function App() {
   const [period, setPeriod] = useState('2026-Q1');
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [isRulesOpen, setIsRulesOpen] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
+
+  // Check auth state on mount and track changes
+  useEffect(() => {
+    const checkAuth = async () => {
+      try {
+        const user = await pb.authStore.isValid;
+        setIsLoggedIn(user);
+      } catch {
+        setIsLoggedIn(false);
+      }
+    };
+    checkAuth();
+    const unsub = pb.authStore.onChange((valid) => {
+      setIsLoggedIn(valid);
+    });
+    return () => unsub();
+  }, [refreshKey]);
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-950 text-slate-100">
@@ -59,8 +78,17 @@ export function App() {
         </div>
       </header>
 
-      <main className="flex-1">
-        <OkrCanvas key={`${period}-${refreshKey}`} period={period} />
+      {isLoggedIn ? (
+        <main className="flex-1">
+          <OkrCanvas key={`${period}-${refreshKey}`} period={period} />
+        </main>
+      ) : (
+        <LoginForm
+          isOpen={!isLoggedIn}
+          onClose={() => setIsLoggedIn(false)}
+          onLogin={() => setIsLoggedIn(true)}
+        />
+      )}
       </main>
 
       <NewObjectiveModal

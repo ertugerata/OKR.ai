@@ -12,7 +12,7 @@ export async function fetchPeriodGraph(period: string): Promise<{
   edges: OkrEdgeRecord[];
 }> {
   const nodes = await pb.collection('okr_nodes').getFullList<OkrNodeRecord>({
-    filter: `period = "${period}"`,
+    filter: pb.filter("period = {:p}", { p: period }),
     sort: 'created',
   });
 
@@ -351,7 +351,7 @@ export interface SendAiKeyChatParams {
 export async function sendAiKeyChat(
   params: SendAiKeyChatParams
 ): Promise<import('../types/okr').AiKeyChatResponse> {
-  const res = await fetch('/api/ai/chat-krs', {
+  const res = await pb.send('/api/ai/chat-krs', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(params),
