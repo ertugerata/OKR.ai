@@ -55,6 +55,18 @@ PB_WATCHER_EMAIL=watcher@example.com
 PB_WATCHER_PASSWORD=watcher123
 ```
 
+`.env` dosyasını düzenleyin ve aşağıdaki değişkenleri ekleyin:
+
+```env
+# PB admin (ilk kullanıcıyı oluşturmak için)
+PB_ADMIN_EMAIL=admin@example.com
+PB_ADMIN_PASSWORD=admin123
+
+# Watcher kullanıcısı (kural izleme için)
+PB_WATCHER_EMAIL=watcher@example.com
+PB_WATCHER_PASSWORD=watcher123
+```
+
 `.env` dosyasını düzenleyin:
 
 ```env

@@ -43,6 +43,8 @@ Tüm stratejik hiyerarşi tek bir özyinelemeli koleksiyonda tutulur (`OBJECTIVE
 * `ai_audit_flag`: Bool (AI check-in tutarsızlık uyarısı varsa `true`)
 * `pos_x`, `pos_y`: Number (React Flow tuval koordinatları)
 * `owner`: Relation -> `users`
+* `verification_rule`: Relation -> `verification_rules` (optional, kural değişikliklerini izle)
+* `ai_audit_flag`: Boolean (True/False, AI tarafından otomatik ayarlanır)
 
 ### 3.2. `okr_edges` (Hiyerarşi, Bağımlılık ve Çakışma İlişkileri)
 * `id`: Record ID
