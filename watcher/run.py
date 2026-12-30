@@ -183,8 +183,14 @@ def evaluate_rule(rule: Dict[str, Any], pb_url: str, last_state: Dict[str, float
         return
 
     if rule_type != "http_json" and rule_type != "webhook":
-        if not watch_path or not os.path.exists(watch_path):
-            return
+        # SSRF protection: resolve path and validate it's under EVIDENCE_ROOT
+    real_watch_path = os.path.realpath(watch_path)
+    evidence_root = os.path.realpath("/data/evidence")
+    if not real_watch_path.startswith(evidence_root + os.sep) and real_watch_path != evidence_root:
+        logger.warning("SSRF risk: watch_path %s outside EVIDENCE_ROOT %s", watch_path, evidence_root)
+        return
+    if not os.path.exists(real_watch_path):
+        return
 
     new_value = None
     note = ""
