@@ -2,6 +2,9 @@ import os
 import time
 import glob
 import logging
+logging.basicConfig(
+
+logger = logging.getLogger("okr-watcher")
 import csv
 import json
 from pathlib import Path
@@ -26,11 +29,7 @@ except ImportError:
     AI_VERIFIER_AVAILABLE = False
     logger.warning("ai_verifier modülü yüklenemedi; ai_verify kuralı çalışmayacak")
 
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s [%(levelname)s] %(message)s",
-)
-logger = logging.getLogger("okr-watcher")
+
 
 RULES_PATH = Path(os.getenv("RULES_FILE", "/app/rules.yaml"))
 WEBHOOK_SECRET = os.getenv("OKR_WEBHOOK_SECRET", "")
@@ -42,8 +41,8 @@ POLL_INTERVAL_SECONDS = int(os.getenv("POLL_INTERVAL_SECONDS", "15"))
 
 def load_fallback_config() -> Dict[str, Any]:
     """rules.yaml dosyasını yedek yapılandırma olarak yükler."""
-    if not RULES_PATH.exists():
-        logger.warning("rules.yaml bulunamadı, fallback yapılandırma kullanılıyor: %s", RULES_PATH)
+    if not RULES_PATH.is_file():
+        logger.warning("rules.yaml bulunamadı veya dizin, fallback yapılandırma kullanılıyor: %s", RULES_PATH)
         return {"pocketbase_url": "http://pocketbase:8090", "rules": []}
     with RULES_PATH.open("r", encoding="utf-8") as f:
         return yaml.safe_load(f) or {}
@@ -99,6 +98,19 @@ class PocketBaseClient:
                 headers=self._auth_headers(),
                 timeout=15.0,
             )
+            if resp.status_code == 401:
+                logger.warning("Token süresi doldu; yeniden kimlik doğrulama denanıyorum")
+                if self.pb_client.authenticate():
+                    logger.info("Yeniden kimlik doğrulama başarılı; istek tekrar deneniyor")
+                    resp = self._client.get(
+                        f"{self.base_url}/api/collections/okr_nodes/records",
+                        params={"filter": filter_str, "perPage": 500},
+                        headers=self._auth_headers(),
+                        timeout=15.0,
+                    )
+                else:
+                    logger.error("Yeniden kimlik doğrulama başarısız")
+                    return []
             if resp.status_code != 200:
                 logger.warning("KR kural çekimi başarısız (%s): %s", resp.status_code, resp.text)
                 return []
@@ -124,14 +136,14 @@ class PocketBaseClient:
 
 def load_fallback_config() -> Dict[str, Any]:
     """rules.yaml dosyasını yedek yapılandırma olarak yükler."""
-    if not RULES_PATH.exists():
-        logger.warning("rules.yaml bulunamadı, fallback yapılandırma kullanılıyor: %s", RULES_PATH)
+    if not RULES_PATH.is_file():
+        logger.warning("rules.yaml bulunamadı veya dizin, fallback yapılandırma kullanılıyor: %s", RULES_PATH)
         return {"pocketbase_url": "http://pocketbase:8090", "rules": []}
     with RULES_PATH.open("r", encoding="utf-8") as f:
         return yaml.safe_load(f) or {}
 
 
-def send_progress(pb_url: str, node_id: str, value: float, note: str) -> None:
+def send_progress(pb_url: str, node_id: str, value: float, note: str, evidence_source: str = "unknown") -> None:
     if not WEBHOOK_SECRET:
         logger.error("OKR_WEBHOOK_SECRET ortam değişkeni tanımlı değil!")
         return
@@ -147,6 +159,7 @@ def send_progress(pb_url: str, node_id: str, value: float, note: str) -> None:
         "node_id": node_id,
         "current_value": value,
         "note": note,
+        "evidence_source": "file"'  # default, will be overridden by call sites
     }
     try:
         resp = httpx.post(endpoint, json=payload, headers=headers, timeout=15.0)
@@ -234,7 +247,20 @@ def evaluate_rule(rule: Dict[str, Any], pb_url: str, last_state: Dict[str, float
                     target_row = start_row + row_index - 1
                     if target_row < len(reader) and col_idx < len(reader[target_row]):
                         val = reader[target_row][col_idx]
-                        new_value = float(val) if val.replace(".", "", 1).isdigit() else 0.0
+                        try:
+                        # Turkish decimal comma supported: replace comma with dot
+                        val_normalized = val.replace(",", ".")
+                        new_value = float(val_normalized)
+                    except (ValueError, TypeError):
+                        # Allow negative numbers - check if starts with -
+                        try:
+                            val_stripped = val.strip()
+                            if val_stripped.startswith("-"):
+                                new_value = float(val_stripped)
+                            else:
+                                new_value = 0.0
+                        except (ValueError, TypeError):
+                            new_value = 0.0
                     else:
                         new_value = 0.0
                 note = f"CSV/Excel hücre değeri ({os.path.basename(watch_path)} [{col_letter}{row_index}]): {new_value}"
@@ -308,7 +334,7 @@ def evaluate_rule(rule: Dict[str, Any], pb_url: str, last_state: Dict[str, float
 
                 if last_state.get(f"{rule_id}:{file_path_str}") != new_value:
                     last_state[f"{rule_id}:{file_path_str}"] = new_value
-                    send_progress(pb_url, node_id, new_value, note)
+                    send_progress(pb_url, node_id, new_value, note, evidence_source=f"file:{node_id}")
 
     except Exception as exc:
         logger.error("Kural değerlendirme hatası [%s]: %s", rule_id, exc)
@@ -316,7 +342,7 @@ def evaluate_rule(rule: Dict[str, Any], pb_url: str, last_state: Dict[str, float
 
     if new_value is not None and last_state.get(rule_id) != new_value:
         last_state[rule_id] = new_value
-        send_progress(pb_url, node_id, new_value, note)
+        send_progress(pb_url, node_id, new_value, note, evidence_source=f"file:{node_id}")
 
 
 class EvidenceEventHandler(FileSystemEventHandler):
@@ -421,7 +447,13 @@ def main() -> None:
 
     # PocketBase istemcisi
     pb_client = PocketBaseClient(pb_url, PB_WATCHER_EMAIL, PB_WATCHER_PASSWORD)
+    if not PB_WATCHER_EMAIL or not PB_WATCHER_PASSWORD:
+        logger.warning("PB_WATCHER_EMAIL/PASSWORD tanımlı değil; PocketBase'e erişim kısıtlı - sadece okumalı mod")
     if PB_WATCHER_EMAIL and PB_WATCHER_PASSWORD:
+        if pb_client.authenticate():
+            logger.info("PocketBase kimlik doğrulaması başarılı")
+        else:
+            logger.error("PocketBase kimlik doğrulaması başarısız; sadece okumalı mod")
         pb_client.authenticate()
 
     # Kural yöneticisi
