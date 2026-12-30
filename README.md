@@ -27,7 +27,7 @@
 | Katman | Teknoloji |
 |--------|-----------|
 | **Backend & Veritabanı** | [PocketBase](https://pocketbase.io/) (SQLite, Realtime API, Auth, JS Hooks, v0.40.6) |
-| **Frontend** | React 19, TypeScript (strict), Vite 6, Tailwind CSS |
+| **Frontend** | React 19, TypeScript (strict), Vite 6, Tailwind CSS, LoginForm |
 | **Görselleştirme** | React Flow (`@xyflow/react` v12) |
 | **AI Entegrasyonu** | OpenRouter / OpenAI-compatible API (Gemini 2.5 Flash, GPT-4o, vb.) |
 | **Evidence Watcher** | Python 3.12, `watchdog`, `openpyxl`, `pytesseract`, `pdfplumber`, `jsonpath-ng`, `security-smoke.sh` |
@@ -41,6 +41,18 @@ Host işletim sisteminize Node.js, Go, Python veya veritabanı kurmanıza **gere
 
 ```
 cp .env.example .env
+```
+
+`.env` dosyasını düzenleyin ve aşağıdaki değişkenleri ekleyin:
+
+```env
+# PB admin (ilk kullanıcıyı oluşturmak için)
+PB_ADMIN_EMAIL=admin@example.com
+PB_ADMIN_PASSWORD=admin123
+
+# Watcher kullanıcısı (kural izleme için)
+PB_WATCHER_EMAIL=watcher@example.com
+PB_WATCHER_PASSWORD=watcher123
 ```
 
 `.env` dosyasını düzenleyin:
